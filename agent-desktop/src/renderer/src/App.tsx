@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./styles.css";
 
 type LogLevel = "agent" | "system" | "tool" | "approval" | "error";
+type Provider = "openai" | "deepseek";
 
 interface LogEntry {
   id: string;
@@ -21,6 +22,7 @@ const defaultWorkspace = "C:\\Users\\Administrator\\Desktop\\code";
 
 function App(): ReactElement {
   const [workspace, setWorkspace] = useState(defaultWorkspace);
+  const [provider, setProvider] = useState<Provider>("openai");
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [model, setModel] = useState("");
@@ -87,6 +89,7 @@ function App(): ReactElement {
     try {
       await window.agentDesktop.startAgent({
         cwd: workspace,
+        provider,
         apiKey: apiKey.trim() || undefined,
         baseUrl: baseUrl.trim() || undefined,
         model: model.trim() || undefined,
@@ -96,6 +99,14 @@ function App(): ReactElement {
       setApiKey("");
     } catch (error) {
       appendLog("error", error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  function changeProvider(nextProvider: Provider): void {
+    setProvider(nextProvider);
+    if (nextProvider === "deepseek") {
+      setBaseUrl((current) => current.trim() || "https://api.deepseek.com");
+      setModel((current) => current.trim() || "deepseek-v4-pro");
     }
   }
 
@@ -136,6 +147,14 @@ function App(): ReactElement {
         </label>
 
         <label>
+          Provider
+          <select value={provider} onChange={(event) => changeProvider(event.target.value as Provider)}>
+            <option value="openai">OpenAI-compatible</option>
+            <option value="deepseek">DeepSeek</option>
+          </select>
+        </label>
+
+        <label>
           API key
           <input
             type="password"
@@ -149,7 +168,7 @@ function App(): ReactElement {
         <label>
           Base URL
           <input
-            placeholder="https://api.openai.com/v1"
+            placeholder={provider === "deepseek" ? "https://api.deepseek.com" : "https://api.openai.com/v1"}
             value={baseUrl}
             onChange={(event) => setBaseUrl(event.target.value)}
           />
@@ -157,7 +176,11 @@ function App(): ReactElement {
 
         <label>
           Model
-          <input placeholder="gpt-5.2-codex" value={model} onChange={(event) => setModel(event.target.value)} />
+          <input
+            placeholder={provider === "deepseek" ? "deepseek-v4-pro" : "gpt-5.2-codex"}
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+          />
         </label>
 
         <div className={`status status-${status}`}>{status}</div>
@@ -173,7 +196,7 @@ function App(): ReactElement {
 
         <div className="notes">
           <span>Auth</span>
-          <code>local app-server login</code>
+          <code>{provider === "deepseek" ? "local DeepSeek adapter" : "local app-server login"}</code>
           <span>Backend</span>
           <code>codex app-server --stdio</code>
           <span>Transport</span>

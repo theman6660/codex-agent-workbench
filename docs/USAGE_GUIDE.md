@@ -45,6 +45,7 @@ npm run dev
 启动后界面包含：
 
 - Workspace：当前 Agent 工作目录。
+- Provider：选择 OpenAI-compatible 或 DeepSeek。
 - API key：第一次使用时粘贴密钥，启动成功后界面会自动清空。
 - Base URL：可选 OpenAI-compatible 入口覆盖。
 - Model：可选模型名。
@@ -107,6 +108,38 @@ npm run dev
 - 不要把 API key 写进 README、脚本或提交历史。
 - Base URL 适用于 Codex 当前内置 OpenAI provider 的地址覆盖。
 - 很多“OpenAI-compatible”服务只兼容 Chat Completions，不一定兼容 Codex 当前使用的 Responses API；这种情况需要继续改 `model-provider`，不是只填 URL 能解决。
+
+## 4.2 DeepSeek 使用流程
+
+DeepSeek 官方 OpenAI 格式入口是：
+
+```text
+https://api.deepseek.com
+```
+
+官方文档入口：[DeepSeek API Docs](https://api-docs.deepseek.com/)。
+
+在本应用里使用 DeepSeek：
+
+1. Provider 选择 `DeepSeek`。
+2. API key 粘贴你的 DeepSeek key。
+3. Base URL 保持默认 `https://api.deepseek.com`。
+4. Model 使用 `deepseek-v4-pro` 或 `deepseek-v4-flash`。
+5. 点击 `Start`，等状态变成 `ready`。
+6. 在输入框发送任务。
+
+实现方式：
+
+- 本应用会启动一个本地 adapter，只监听 `127.0.0.1`。
+- Codex app-server 仍然请求本地的 `/v1/responses`。
+- adapter 会把请求转成 DeepSeek `/chat/completions`，再把 DeepSeek SSE 流转回 Codex 能读的 Responses SSE。
+- API key 只保存在本次 adapter 内存里，不写入 Codex 全局登录状态。
+
+当前限制：
+
+- DeepSeek 模式优先支持普通文本回复、代码解释、方案建议。
+- 暂不支持让 DeepSeek 直接触发 Codex 工具调用、命令执行和文件编辑。
+- 如果需要真正的 DeepSeek coding agent，需要继续实现 Chat Completions tool calls 到 Codex Responses tool items 的双向转换。
 
 ## 5. 常用开发命令
 

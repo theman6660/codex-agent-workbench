@@ -2,6 +2,7 @@ export type AgentStatus = "stopped" | "starting" | "ready" | "running" | "error"
 
 export interface AgentStartOptions {
   cwd: string;
+  provider?: "openai" | "deepseek";
   apiKey?: string;
   baseUrl?: string;
   model?: string;

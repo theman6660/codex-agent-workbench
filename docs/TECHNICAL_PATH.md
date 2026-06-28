@@ -93,6 +93,17 @@ agent-desktop/src/preload/index.ts
 agent-desktop/src/renderer/src/App.tsx
 ```
 
+DeepSeek 模式额外增加一层本地 adapter：
+
+```text
+Codex app-server
+  -> http://127.0.0.1:<port>/v1/responses
+  -> DeepSeekProxy
+  -> https://api.deepseek.com/chat/completions
+```
+
+原因：当前 Codex Rust 侧 `wire_api = "chat"` 已被移除，模型 provider 需要 Responses API 形态；DeepSeek 官方 OpenAI 格式接口是 Chat Completions 形态。因此不能只把 `openai_base_url` 改成 DeepSeek，需要本地做协议转换。
+
 ## 5. app-server 最小会话流程
 
 当前实现的最小流程：
@@ -207,6 +218,67 @@ agent-desktop/src/renderer/src/App.tsx
    turn/completed
    error
    ```
+
+## 5.1 DeepSeek adapter 流程
+
+DeepSeek 模式不写 Codex 全局 `auth.json`，也不写用户 `config.toml`。启动线程前：
+
+1. Electron 主进程启动 `DeepSeekProxy`。
+2. `DeepSeekProxy` 监听 `127.0.0.1` 的随机端口。
+3. `thread/start` 注入临时 provider：
+
+   ```json
+   {
+     "modelProvider": "workbench-deepseek",
+     "config": {
+       "model_providers.workbench-deepseek": {
+         "name": "DeepSeek via Workbench",
+         "base_url": "http://127.0.0.1:<port>/v1",
+         "wire_api": "responses",
+         "request_max_retries": 0,
+         "stream_max_retries": 0,
+         "supports_websockets": false,
+         "requires_openai_auth": false
+       }
+     }
+   }
+   ```
+
+4. Codex 请求本地 `/v1/responses`。
+5. Adapter 转成 DeepSeek `/chat/completions`：
+
+   ```json
+   {
+     "model": "deepseek-v4-pro",
+     "messages": [
+       {
+         "role": "system",
+         "content": "<Codex instructions>"
+       },
+       {
+         "role": "user",
+         "content": "<user turn>"
+       }
+     ],
+     "stream": true
+   }
+   ```
+
+6. Adapter 把 DeepSeek SSE delta 转回 Codex Responses SSE：
+
+   ```text
+   response.created
+   response.output_item.added
+   response.output_text.delta
+   response.output_item.done
+   response.completed
+   ```
+
+当前实现文件：
+
+```text
+agent-desktop/src/main/deepSeekProxy.ts
+```
 
 ## 6. 审批流
 

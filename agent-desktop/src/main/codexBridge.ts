@@ -2,6 +2,7 @@ import { ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { DeepSeekProxy } from "./deepSeekProxy";
 import type { AgentEvent, AgentStartOptions, AgentStatus, AgentTurnOptions, PendingApproval } from "./types";
 
 type JsonObject = Record<string, unknown>;
@@ -24,8 +25,8 @@ interface ConfigEdit {
 }
 
 interface AppliedStartupSettings {
-  baseUrl?: string;
-  useOpenAiProvider: boolean;
+  modelProvider?: string;
+  requestConfig?: JsonObject;
 }
 
 const CLIENT_INFO = {
@@ -42,6 +43,7 @@ export class CodexBridge extends EventEmitter {
   private threadId: string | null = null;
   private pending = new Map<string | number, PendingRequest>();
   private readonly projectRoot: string;
+  private deepSeekProxy: DeepSeekProxy | null = null;
 
   constructor(projectRoot: string) {
     super();
@@ -78,12 +80,14 @@ export class CodexBridge extends EventEmitter {
       const message = `codex app-server exited: code=${code ?? "null"} signal=${signal ?? "null"}`;
       this.child = null;
       this.threadId = null;
+      void this.stopDeepSeekProxy();
       this.rejectAll(new Error(message));
       this.setStatus(code === 0 ? "stopped" : "error", message);
     });
     this.child.on("error", (error) => {
       this.child = null;
       this.threadId = null;
+      void this.stopDeepSeekProxy();
       this.rejectAll(error);
       this.setStatus("error", error.message);
     });
@@ -95,15 +99,14 @@ export class CodexBridge extends EventEmitter {
     this.sendNotification("initialized", {});
 
     const settings = await this.applyStartupSettings(options);
-    const requestConfig: JsonObject | undefined = settings.baseUrl ? { openai_base_url: settings.baseUrl } : undefined;
 
     const result = (await this.sendRequest("thread/start", {
       cwd: resolve(options.cwd),
       model: options.model?.trim() || undefined,
-      modelProvider: settings.useOpenAiProvider ? "openai" : undefined,
+      modelProvider: settings.modelProvider,
       approvalPolicy: options.approvalPolicy || "on-request",
       sandbox: options.sandbox || "workspace-write",
-      config: requestConfig,
+      config: settings.requestConfig,
       personality: "pragmatic",
       serviceName: CLIENT_INFO.name
     })) as ThreadStartResult;
@@ -145,6 +148,7 @@ export class CodexBridge extends EventEmitter {
     this.child = null;
     this.threadId = null;
     child.kill();
+    void this.stopDeepSeekProxy();
     this.rejectAll(new Error("app-server stopped"));
     this.setStatus("stopped", "Stopped");
   }
@@ -198,6 +202,29 @@ export class CodexBridge extends EventEmitter {
     const apiKey = options.apiKey?.trim() || undefined;
     const model = options.model?.trim() || undefined;
     const baseUrl = options.baseUrl?.trim().replace(/\/+$/, "") || undefined;
+    const provider = options.provider || "openai";
+
+    if (provider === "deepseek") {
+      this.setStatus("starting", "Starting local DeepSeek adapter");
+      await this.stopDeepSeekProxy();
+      this.deepSeekProxy = new DeepSeekProxy({ apiKey, baseUrl });
+      const proxyBaseUrl = await this.deepSeekProxy.start();
+      const providerId = "workbench-deepseek";
+      return {
+        modelProvider: providerId,
+        requestConfig: {
+          [`model_providers.${providerId}`]: {
+            name: "DeepSeek via Workbench",
+            base_url: proxyBaseUrl,
+            wire_api: "responses",
+            request_max_retries: 0,
+            stream_max_retries: 0,
+            supports_websockets: false,
+            requires_openai_auth: false
+          }
+        }
+      };
+    }
 
     if (apiKey) {
       this.setStatus("starting", "Saving API key with codex app-server");
@@ -224,9 +251,16 @@ export class CodexBridge extends EventEmitter {
     }
 
     return {
-      baseUrl,
-      useOpenAiProvider: Boolean(apiKey || baseUrl)
+      modelProvider: apiKey || baseUrl ? "openai" : undefined,
+      requestConfig: baseUrl ? { openai_base_url: baseUrl } : undefined
     };
+  }
+
+  private async stopDeepSeekProxy(): Promise<void> {
+    if (!this.deepSeekProxy) return;
+    const proxy = this.deepSeekProxy;
+    this.deepSeekProxy = null;
+    await proxy.stop();
   }
 
   private sendRequest(method: string, params?: JsonObject): Promise<unknown> {

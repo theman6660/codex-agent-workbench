@@ -19,6 +19,7 @@ body,
 
 button,
 input,
+select,
 textarea {
   font: inherit;
 }
@@ -61,6 +62,7 @@ label {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   border: 1px solid #38414a;
@@ -75,6 +77,11 @@ input {
   padding: 0 12px;
 }
 
+select {
+  height: 40px;
+  padding: 0 10px;
+}
+
 textarea {
   min-height: 74px;
   max-height: 190px;
@@ -83,6 +90,7 @@ textarea {
 }
 
 input:focus,
+select:focus,
 textarea:focus {
   border-color: #6aa9ff;
 }

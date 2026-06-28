@@ -13,6 +13,7 @@
 - 当前后端入口：`codex app-server --stdio`
 - 当前可运行方式：使用 npm 分发的 `@openai/codex` 二进制
 - 当前已支持：在桌面界面填写 API key、Base URL、模型名后直接启动
+- 当前已支持：DeepSeek 文本模式，经本地 adapter 转接到 Codex Responses API
 - 已验证：app-server 握手、线程创建、一次真实 turn 流式返回 `OK`
 
 ## 为什么这样做
@@ -78,6 +79,16 @@ npm run dev
 
 API key 会通过 app-server 的 `account/login/start` 保存到本机 Codex 登录状态，不会写入仓库，也不会显示在日志里。Base URL 当前写入 Codex 的 `openai_base_url` 配置，适用于支持 Codex 所需接口的 OpenAI-compatible 服务。
 
+DeepSeek 用法：
+
+1. Provider 选择 `DeepSeek`。
+2. API key 粘贴 DeepSeek key。
+3. Base URL 使用 `https://api.deepseek.com`。
+4. Model 使用 `deepseek-v4-pro` 或 `deepseek-v4-flash`。
+5. 点击 `Start`。
+
+DeepSeek 模式不会把 key 写入 Codex 全局登录状态，而是在本应用内启动一个只监听 `127.0.0.1` 的临时 adapter，把 Codex `/responses` 请求转成 DeepSeek `/chat/completions` 请求。
+
 ## 文档
 
 - [技术实现路径](docs/TECHNICAL_PATH.md)
@@ -91,6 +102,7 @@ API key 会通过 app-server 的 `account/login/start` 保存到本机 Codex 登
 - 当前不是完整桌面 App，只是最小可运行工作台。
 - 当前没有打包安装器，先用开发模式迭代。
 - Base URL 不是万能适配层；如果某个服务不支持 Codex 当前使用的 Responses API，需要继续改模型 provider。
+- DeepSeek adapter 当前是文本模式优先：普通对话、解释代码、生成建议可用；自动工具调用和文件编辑还需要继续做 tool call 翻译。
 
 ## 后续路线
 
