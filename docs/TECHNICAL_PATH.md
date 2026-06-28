@@ -124,27 +124,69 @@ agent-desktop/src/renderer/src/App.tsx
 
 3. 发送 `initialized` notification。
 
-4. 创建线程：
+4. 如果用户在界面填写 API key，发送 `account/login/start`：
+
+   ```json
+   {
+     "method": "account/login/start",
+     "id": 2,
+     "params": {
+       "type": "apiKey",
+       "apiKey": "<local input>"
+     }
+   }
+   ```
+
+5. 如果用户填写模型或 Base URL，发送 `config/batchWrite`：
+
+   ```json
+   {
+     "method": "config/batchWrite",
+     "id": 3,
+     "params": {
+       "edits": [
+         {
+           "keyPath": "model",
+           "value": "gpt-5.2-codex",
+           "mergeStrategy": "replace"
+         },
+         {
+           "keyPath": "openai_base_url",
+           "value": "https://api.openai.com/v1",
+           "mergeStrategy": "replace"
+         }
+       ],
+       "reloadUserConfig": true
+     }
+   }
+   ```
+
+6. 创建线程：
 
    ```json
    {
      "method": "thread/start",
-     "id": 2,
+     "id": 4,
      "params": {
        "cwd": "C:\\Users\\Administrator\\Desktop\\code",
+       "model": "gpt-5.2-codex",
+       "modelProvider": "openai",
        "approvalPolicy": "on-request",
        "sandbox": "workspace-write",
+       "config": {
+         "openai_base_url": "https://api.openai.com/v1"
+       },
        "personality": "pragmatic"
      }
    }
    ```
 
-5. 发送 turn：
+7. 发送 turn：
 
    ```json
    {
      "method": "turn/start",
-     "id": 3,
+     "id": 5,
      "params": {
        "threadId": "<thread-id>",
        "input": [
@@ -157,7 +199,7 @@ agent-desktop/src/renderer/src/App.tsx
    }
    ```
 
-6. 监听流式事件：
+8. 监听流式事件：
 
    ```text
    item/agentMessage/delta
@@ -265,4 +307,3 @@ codex-fork/codex-rs/shell-escalation
 - 如果要完全控制模型行为，需要接入自有模型后端或本地模型。
 - 当前项目是个人实验台，不是生产级安全沙箱。
 - `approvalPolicy: "never"` 等高权限模式应谨慎使用。
-

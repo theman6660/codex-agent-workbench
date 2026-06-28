@@ -21,6 +21,8 @@ const defaultWorkspace = "C:\\Users\\Administrator\\Desktop\\code";
 
 function App(): ReactElement {
   const [workspace, setWorkspace] = useState(defaultWorkspace);
+  const [apiKey, setApiKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
   const [model, setModel] = useState("");
   const [status, setStatus] = useState("stopped");
   const [input, setInput] = useState("");
@@ -85,10 +87,13 @@ function App(): ReactElement {
     try {
       await window.agentDesktop.startAgent({
         cwd: workspace,
+        apiKey: apiKey.trim() || undefined,
+        baseUrl: baseUrl.trim() || undefined,
         model: model.trim() || undefined,
         approvalPolicy: "on-request",
         sandbox: "workspace-write"
       });
+      setApiKey("");
     } catch (error) {
       appendLog("error", error instanceof Error ? error.message : String(error));
     }
@@ -131,8 +136,28 @@ function App(): ReactElement {
         </label>
 
         <label>
-          Model override
-          <input placeholder="optional" value={model} onChange={(event) => setModel(event.target.value)} />
+          API key
+          <input
+            type="password"
+            placeholder="Paste once, then Start"
+            value={apiKey}
+            onChange={(event) => setApiKey(event.target.value)}
+            autoComplete="off"
+          />
+        </label>
+
+        <label>
+          Base URL
+          <input
+            placeholder="https://api.openai.com/v1"
+            value={baseUrl}
+            onChange={(event) => setBaseUrl(event.target.value)}
+          />
+        </label>
+
+        <label>
+          Model
+          <input placeholder="gpt-5.2-codex" value={model} onChange={(event) => setModel(event.target.value)} />
         </label>
 
         <div className={`status status-${status}`}>{status}</div>
@@ -147,6 +172,8 @@ function App(): ReactElement {
         </div>
 
         <div className="notes">
+          <span>Auth</span>
+          <code>local app-server login</code>
           <span>Backend</span>
           <code>codex app-server --stdio</code>
           <span>Transport</span>

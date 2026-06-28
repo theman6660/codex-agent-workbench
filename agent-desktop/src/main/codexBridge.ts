@@ -17,6 +17,17 @@ interface ThreadStartResult {
   };
 }
 
+interface ConfigEdit {
+  keyPath: string;
+  value: string;
+  mergeStrategy: "replace";
+}
+
+interface AppliedStartupSettings {
+  baseUrl?: string;
+  useOpenAiProvider: boolean;
+}
+
 const CLIENT_INFO = {
   name: "han_codex_agent_desktop",
   title: "Han Codex Agent Desktop",
@@ -83,11 +94,16 @@ export class CodexBridge extends EventEmitter {
     });
     this.sendNotification("initialized", {});
 
+    const settings = await this.applyStartupSettings(options);
+    const requestConfig: JsonObject | undefined = settings.baseUrl ? { openai_base_url: settings.baseUrl } : undefined;
+
     const result = (await this.sendRequest("thread/start", {
       cwd: resolve(options.cwd),
-      model: options.model || undefined,
+      model: options.model?.trim() || undefined,
+      modelProvider: settings.useOpenAiProvider ? "openai" : undefined,
       approvalPolicy: options.approvalPolicy || "on-request",
       sandbox: options.sandbox || "workspace-write",
+      config: requestConfig,
       personality: "pragmatic",
       serviceName: CLIENT_INFO.name
     })) as ThreadStartResult;
@@ -176,6 +192,41 @@ export class CodexBridge extends EventEmitter {
     const binName = process.platform === "win32" ? "codex.cmd" : "codex";
     const localBin = join(this.projectRoot, "node_modules", ".bin", binName);
     return { command: localBin, args: ["app-server", "--stdio"] };
+  }
+
+  private async applyStartupSettings(options: AgentStartOptions): Promise<AppliedStartupSettings> {
+    const apiKey = options.apiKey?.trim() || undefined;
+    const model = options.model?.trim() || undefined;
+    const baseUrl = options.baseUrl?.trim().replace(/\/+$/, "") || undefined;
+
+    if (apiKey) {
+      this.setStatus("starting", "Saving API key with codex app-server");
+      await this.sendRequest("account/login/start", {
+        type: "apiKey",
+        apiKey
+      });
+    }
+
+    const edits: ConfigEdit[] = [];
+    if (model) {
+      edits.push({ keyPath: "model", value: model, mergeStrategy: "replace" });
+    }
+    if (baseUrl) {
+      edits.push({ keyPath: "openai_base_url", value: baseUrl, mergeStrategy: "replace" });
+    }
+
+    if (edits.length > 0) {
+      this.setStatus("starting", "Writing Codex config");
+      await this.sendRequest("config/batchWrite", {
+        edits,
+        reloadUserConfig: true
+      });
+    }
+
+    return {
+      baseUrl,
+      useOpenAiProvider: Boolean(apiKey || baseUrl)
+    };
   }
 
   private sendRequest(method: string, params?: JsonObject): Promise<unknown> {

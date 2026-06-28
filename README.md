@@ -12,6 +12,7 @@
 - 当前前端技术栈：Electron + React + TypeScript + Vite
 - 当前后端入口：`codex app-server --stdio`
 - 当前可运行方式：使用 npm 分发的 `@openai/codex` 二进制
+- 当前已支持：在桌面界面填写 API key、Base URL、模型名后直接启动
 - 已验证：app-server 握手、线程创建、一次真实 turn 流式返回 `OK`
 
 ## 为什么这样做
@@ -68,9 +69,14 @@ npm run dev
 启动后：
 
 1. 确认 Workspace 路径。
-2. 点击 `Start` 启动本地 Codex app-server。
-3. 在输入框发送任务。
-4. 如果 app-server 请求命令或文件修改审批，在界面里选择 Accept / Decline / Cancel。
+2. 第一次使用时，在 `API key` 输入框粘贴密钥。
+3. 如需使用 OpenAI-compatible 入口，填写 `Base URL`，例如 `https://api.openai.com/v1`。
+4. 按需填写 `Model`，例如 `gpt-5.2-codex`。
+5. 点击 `Start` 启动本地 Codex app-server。
+6. 在输入框发送任务。
+7. 如果 app-server 请求命令或文件修改审批，在界面里选择 Accept / Decline / Cancel。
+
+API key 会通过 app-server 的 `account/login/start` 保存到本机 Codex 登录状态，不会写入仓库，也不会显示在日志里。Base URL 当前写入 Codex 的 `openai_base_url` 配置，适用于支持 Codex 所需接口的 OpenAI-compatible 服务。
 
 ## 文档
 
@@ -84,13 +90,14 @@ npm run dev
 - 当前没有从 Rust 源码编译 Codex；这台 Windows PowerShell 环境没有 Rust/Cargo，而 upstream 文档建议 Windows 源码构建走 WSL2。
 - 当前不是完整桌面 App，只是最小可运行工作台。
 - 当前没有打包安装器，先用开发模式迭代。
+- Base URL 不是万能适配层；如果某个服务不支持 Codex 当前使用的 Responses API，需要继续改模型 provider。
 
 ## 后续路线
 
 1. 完善桌面 UI：线程列表、历史记录、文件 diff、命令输出、审批详情。
 2. 接入自定义模型 provider：从 `codex-fork/codex-rs/model-provider` 入手。
 3. 深改 Agent 行为：调整 prompts、approval policy、sandbox、tool routing。
-4. 支持本地配置面板：模型、base URL、API key、工作区、权限模式。
+4. 继续完善本地配置面板：provider、权限模式、历史配置读取、配置重置。
 5. 打包成 Windows 桌面应用。
 
 ## License

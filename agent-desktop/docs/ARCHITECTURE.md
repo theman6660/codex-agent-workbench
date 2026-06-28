@@ -28,6 +28,8 @@ The renderer never talks directly to the app-server process. `CodexBridge` owns:
 - JSONL parsing
 - request id tracking
 - `initialize` and `initialized`
+- optional API key login through `account/login/start`
+- optional model/Base URL persistence through `config/batchWrite`
 - `thread/start`
 - `turn/start`
 - stream notifications such as `item/agentMessage/delta`
@@ -36,7 +38,9 @@ The renderer never talks directly to the app-server process. `CodexBridge` owns:
 ## Protocol choices
 
 - Transport: stdio JSONL, because upstream marks websocket as experimental/unsupported.
-- Thread creation: `thread/start` with `approvalPolicy: "on-request"` and `sandbox: "workspace-write"`.
+- API key: renderer passes a password field to main process once; main process calls `account/login/start`, and the renderer clears the field after successful start.
+- Base URL: persisted as Codex `openai_base_url` and also sent as a per-thread config override.
+- Thread creation: `thread/start` with `approvalPolicy: "on-request"`, `sandbox: "workspace-write"`, and `modelProvider: "openai"` when API/Base URL settings are supplied.
 - Approvals: server-initiated JSON-RPC requests are forwarded to the renderer.
 - Backend binary: direct platform binary from `@openai/codex-<platform>`, not the Windows `.cmd` shim.
 
@@ -46,6 +50,7 @@ The renderer never talks directly to the app-server process. `CodexBridge` owns:
 - No attempt to bypass OpenAI-hosted model-side safety behavior.
 - No Rust source build yet, because this PowerShell environment has no Rust/Cargo and upstream docs recommend WSL2 on Windows.
 - No packaged installer yet; use dev mode while iterating on protocol and UX.
+- Base URL does not make every Chat Completions-compatible provider work; Codex currently expects the provider to support its Responses API flow.
 
 ## Next modification points
 
@@ -54,3 +59,4 @@ The renderer never talks directly to the app-server process. `CodexBridge` owns:
 - Build richer UI in `agent-desktop/src/renderer/src/App.tsx`.
 - Add thread list/history using app-server `thread/list`, `thread/read`, and `thread/resume`.
 - Add command/diff-specific views from app-server `item/*` notifications.
+- Add richer provider settings for custom `model_providers.*` entries.

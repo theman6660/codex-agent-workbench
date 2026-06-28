@@ -2,6 +2,8 @@ export type AgentStatus = "stopped" | "starting" | "ready" | "running" | "error"
 
 export interface AgentStartOptions {
   cwd: string;
+  apiKey?: string;
+  baseUrl?: string;
   model?: string;
   approvalPolicy?: "never" | "on-request" | "on-failure" | "untrusted";
   sandbox?: "read-only" | "workspace-write" | "danger-full-access";

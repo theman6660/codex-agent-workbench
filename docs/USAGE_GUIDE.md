@@ -45,7 +45,9 @@ npm run dev
 启动后界面包含：
 
 - Workspace：当前 Agent 工作目录。
-- Model override：可选模型覆盖。
+- API key：第一次使用时粘贴密钥，启动成功后界面会自动清空。
+- Base URL：可选 OpenAI-compatible 入口覆盖。
+- Model：可选模型名。
 - Start：启动 app-server 并创建线程。
 - Stop：停止 app-server。
 - 输入框：发送任务。
@@ -65,21 +67,46 @@ npm run dev
    C:\Users\Administrator\Desktop\code
    ```
 
-3. 点击 `Start`。
+3. 第一次使用时，在 API key 里粘贴你的密钥。
 
-4. 等状态变成 `ready`。
+4. 按需填写 Base URL 和模型：
 
-5. 输入任务，例如：
+   ```text
+   Base URL: https://api.openai.com/v1
+   Model: gpt-5.2-codex
+   ```
+
+   如果你已经通过本应用或 CLI 登录过，API key 可以留空。Base URL 会写入 Codex 用户配置里的 `openai_base_url`。
+
+5. 点击 `Start`。
+
+6. 等状态变成 `ready`。
+
+7. 输入任务，例如：
 
    ```text
    Explain this workspace briefly.
    ```
 
-6. 如果出现审批卡片，根据内容选择：
+8. 如果出现审批卡片，根据内容选择：
 
    - Accept：允许。
    - Decline：拒绝。
    - Cancel：取消。
+
+## 4.1 API 与模型设置说明
+
+当前界面设置走的是 app-server 的公开协议：
+
+- API key：调用 `account/login/start`，类型为 `apiKey`。密钥保存在本机 Codex 登录状态中，不写入本仓库。
+- Model：写入 Codex 用户配置的 `model`，同时作为当前线程的模型覆盖。
+- Base URL：写入 Codex 用户配置的 `openai_base_url`，同时作为当前线程的配置覆盖。
+
+注意：
+
+- 不要把 API key 写进 README、脚本或提交历史。
+- Base URL 适用于 Codex 当前内置 OpenAI provider 的地址覆盖。
+- 很多“OpenAI-compatible”服务只兼容 Chat Completions，不一定兼容 Codex 当前使用的 Responses API；这种情况需要继续改 `model-provider`，不是只填 URL 能解决。
 
 ## 5. 常用开发命令
 
@@ -227,4 +254,3 @@ https://github.com/theman6660/codex
 ```
 
 不要把本地私有配置、API key、token、缓存文件提交到 GitHub。
-
