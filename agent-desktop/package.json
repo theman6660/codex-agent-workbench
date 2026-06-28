@@ -1,0 +1,33 @@
+{
+  "name": "han-codex-agent-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small Electron workbench for a forkable Codex app-server agent.",
+  "license": "Apache-2.0",
+  "main": "out/main/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "npm run typecheck && electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "codex:version": "codex --version",
+    "codex:schema": "codex app-server generate-ts --out ./generated/codex-app-server"
+  },
+  "dependencies": {
+    "@openai/codex": "^0.142.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "electron-updater": "^6.6.2",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.2",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "electron": "^39.2.7",
+    "electron-vite": "^4.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.0"
+  }
+}
